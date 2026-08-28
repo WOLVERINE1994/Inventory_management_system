@@ -1,0 +1,2 @@
+import { CopilotPanel } from "@/components/copilot/copilot-panel";
+export default function CopilotPage(){return <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6"><header><p className="text-sm font-medium text-muted-foreground">Deterministic intelligence</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Inventory Copilot</h1><p className="mt-2 text-sm text-muted-foreground">Plain-language answers grounded in current calculations and inventory data.</p></header><CopilotPanel/></main>}

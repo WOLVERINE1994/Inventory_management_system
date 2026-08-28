@@ -1,0 +1,371 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+model GenderSegment {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+model Brand {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+model Size {
+  id       Int          @id @default(autoincrement())
+  name     String       @unique
+  variants SkuVariant[]
+}
+
+model Colour {
+  id       Int          @id @default(autoincrement())
+  name     String       @unique
+  variants SkuVariant[]
+}
+
+model Supplier {
+  id                 Int             @id @default(autoincrement())
+  externalId         String          @unique
+  name               String
+  city               String?
+  typicalLeadDays    Int
+  onTimeDeliveryRate Float?
+  variants           SkuVariant[]
+  purchaseOrders     PurchaseOrder[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+}
+
+model Product {
+  id              Int           @id @default(autoincrement())
+  name            String
+  style           String?
+  material        String?
+  primarySeason   String?
+  categoryId      Int
+  genderSegmentId Int
+  brandId         Int
+  category        Category      @relation(fields: [categoryId], references: [id])
+  genderSegment   GenderSegment @relation(fields: [genderSegmentId], references: [id])
+  brand           Brand         @relation(fields: [brandId], references: [id])
+  variants        SkuVariant[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([categoryId])
+  @@index([genderSegmentId])
+  @@index([brandId])
+}
+
+model SkuVariant {
+  id                   Int                       @id @default(autoincrement())
+  externalSku          String                    @unique
+  barcode              String?                   @unique
+  productId            Int
+  sizeId               Int
+  colourId             Int
+  supplierId           Int
+  packSize             Int                       @default(1)
+  unitCostInr          Decimal
+  mrpInr               Decimal
+  gstPct               Decimal
+  evaluationDemandBand String?
+  product              Product                   @relation(fields: [productId], references: [id])
+  size                 Size                      @relation(fields: [sizeId], references: [id])
+  colour               Colour                    @relation(fields: [colourId], references: [id])
+  supplier             Supplier                  @relation(fields: [supplierId], references: [id])
+  dailySales           DailySale[]
+  returns              Return[]
+  monthlyHistory       MonthlySkuHistory[]
+  inventorySnapshots   InventorySnapshot[]
+  purchaseOrderItems   PurchaseOrderItem[]
+  stockMovements       StockMovement[]
+  recommendations      ReorderRecommendation[]
+  forecasts            DemandForecast[]
+  alerts               InventoryAlert[]
+  metricSnapshots      InventoryMetricSnapshot[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+
+  @@index([productId])
+  @@index([supplierId])
+  @@index([sizeId])
+  @@index([colourId])
+}
+
+model DailySale {
+  id              Int         @id @default(autoincrement())
+  skuVariantId    Int
+  date            DateTime
+  openingStock    Int
+  unitsSold       Int
+  unitsReturned   Int
+  netUnitsSold    Int
+  sellingPriceInr Decimal
+  discountPct     Decimal
+  closingStock    Int
+  stockoutFlag    Boolean
+  season          String?
+  importBatchId   Int
+  skuVariant      SkuVariant  @relation(fields: [skuVariantId], references: [id], onDelete: Cascade)
+  importBatch     ImportBatch @relation(fields: [importBatchId], references: [id])
+
+  @@unique([skuVariantId, date])
+  @@index([date])
+  @@index([importBatchId])
+}
+
+model Return {
+  id            Int          @id @default(autoincrement())
+  skuVariantId  Int
+  date          DateTime
+  quantity      Int
+  reason        String?
+  source        String       @default("DAILY_SALES")
+  importBatchId Int?
+  skuVariant    SkuVariant   @relation(fields: [skuVariantId], references: [id], onDelete: Cascade)
+  importBatch   ImportBatch? @relation(fields: [importBatchId], references: [id])
+
+  @@unique([skuVariantId, date, source])
+  @@index([date])
+}
+
+model MonthlySkuHistory {
+  id               Int         @id @default(autoincrement())
+  skuVariantId     Int
+  month            String
+  unitsSold        Int
+  unitsReturned    Int
+  netUnits         Int
+  revenueInr       Decimal
+  stockoutDays     Int
+  averageOpenStock Float
+  monthEndStock    Int
+  importBatchId    Int
+  skuVariant       SkuVariant  @relation(fields: [skuVariantId], references: [id], onDelete: Cascade)
+  importBatch      ImportBatch @relation(fields: [importBatchId], references: [id])
+
+  @@unique([skuVariantId, month])
+  @@index([month])
+}
+
+model InventorySnapshot {
+  id                    Int         @id @default(autoincrement())
+  skuVariantId          Int
+  snapshotDate          DateTime
+  currentStock          Int
+  averageDailyNetSales  Float
+  supplierLeadDays      Int
+  safetyStock           Int
+  reorderPoint          Int
+  daysOfCover           Float?
+  recommendedOrderQty   Int
+  sourceInventoryStatus String?
+  netUnits12m           Int
+  returns12m            Int
+  revenue12mInr         Decimal
+  lastSaleDate          DateTime?
+  stockValueInr         Decimal
+  importBatchId         Int
+  skuVariant            SkuVariant  @relation(fields: [skuVariantId], references: [id], onDelete: Cascade)
+  importBatch           ImportBatch @relation(fields: [importBatchId], references: [id])
+
+  @@unique([skuVariantId, snapshotDate])
+  @@index([snapshotDate])
+}
+
+model PurchaseOrder {
+  id           Int                 @id @default(autoincrement())
+  orderNumber  String              @unique
+  supplierId   Int
+  status       String              @default("DRAFT")
+  expectedDate DateTime?
+  notes        String?
+  supplier     Supplier            @relation(fields: [supplierId], references: [id])
+  items        PurchaseOrderItem[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([supplierId, status])
+}
+
+model PurchaseOrderItem {
+  id               Int           @id @default(autoincrement())
+  purchaseOrderId  Int
+  skuVariantId     Int
+  quantity         Int
+  receivedQuantity Int           @default(0)
+  unitCostInr      Decimal
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  skuVariant       SkuVariant    @relation(fields: [skuVariantId], references: [id])
+
+  @@unique([purchaseOrderId, skuVariantId])
+}
+
+model StockMovement {
+  id            Int        @id @default(autoincrement())
+  skuVariantId  Int
+  movementType  String
+  quantity      Int
+  occurredAt    DateTime
+  referenceType String?
+  referenceId   String?
+  notes         String?
+  skuVariant    SkuVariant @relation(fields: [skuVariantId], references: [id])
+
+  @@index([skuVariantId, occurredAt])
+}
+
+model InventoryMetricSnapshot {
+  id                       Int        @id @default(autoincrement())
+  skuVariantId             Int
+  calculatedAt             DateTime
+  averageDailySales        Float
+  demandVariability        Float
+  netUnitsSold             Int
+  salesRevenueInr          Decimal
+  inventoryValueInr        Decimal
+  daysOfCover              Float?
+  safetyStock              Int
+  reorderPoint             Int
+  targetStockLevel         Int
+  incomingPurchaseOrderQty Int
+  recommendedOrderQuantity Int
+  stockoutRisk             String
+  excessStockRisk          String
+  deadStock                Boolean
+  turnover                 Float?
+  sellThroughRate          Float?
+  returnRate               Float?
+  lastSaleDate             DateTime?
+  daysSinceLastSale        Int?
+  movementClass            String
+  inventoryStatus          String
+  skuVariant               SkuVariant @relation(fields: [skuVariantId], references: [id])
+
+  @@unique([skuVariantId, calculatedAt])
+  @@index([inventoryStatus])
+  @@index([movementClass])
+}
+
+model ReorderRecommendation {
+  id                  Int        @id @default(autoincrement())
+  skuVariantId        Int
+  severity            String
+  recommendationType  String
+  recommendedAction   String
+  supportingReason    String
+  relevantMetricsJson String
+  recommendedQuantity Int
+  status              String     @default("NEW")
+  generatedAt         DateTime   @default(now())
+  reviewedAt          DateTime?
+  skuVariant          SkuVariant @relation(fields: [skuVariantId], references: [id])
+
+  @@index([status, severity])
+  @@index([skuVariantId, generatedAt])
+}
+
+model DemandForecast {
+  id              Int        @id @default(autoincrement())
+  skuVariantId    Int
+  generatedAt     DateTime   @default(now())
+  forecastDate    DateTime
+  horizonDays     Int
+  method          String
+  predictedDemand Float
+  lowerBound      Float?
+  upperBound      Float?
+  mae             Float?
+  rmse            Float?
+  wape            Float?
+  parametersJson  String?
+  skuVariant      SkuVariant @relation(fields: [skuVariantId], references: [id])
+
+  @@unique([skuVariantId, generatedAt, forecastDate, method])
+  @@index([forecastDate])
+}
+
+model InventoryAlert {
+  id           Int        @id @default(autoincrement())
+  skuVariantId Int
+  alertType    String
+  severity     String
+  title        String
+  message      String
+  metricsJson  String?
+  status       String     @default("NEW")
+  generatedAt  DateTime   @default(now())
+  reviewedAt   DateTime?
+  resolvedAt   DateTime?
+  skuVariant   SkuVariant @relation(fields: [skuVariantId], references: [id])
+
+  @@index([status, severity])
+  @@index([skuVariantId, generatedAt])
+}
+
+model InventoryPolicy {
+  id                    Int      @id @default(autoincrement())
+  name                  String   @unique
+  safetyStockMultiplier Float    @default(1.65)
+  targetDaysOfStock     Int      @default(30)
+  deadStockThreshold    Int      @default(90)
+  lowStockThreshold     Int      @default(14)
+  forecastPeriodDays    Int      @default(30)
+  desiredServiceLevel   Float    @default(0.95)
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model ImportBatch {
+  id             Int                 @id @default(autoincrement())
+  fileName       String
+  fileChecksum   String              @unique
+  fileSizeBytes  Int
+  importType     String
+  importMode     String
+  status         String              @default("PENDING")
+  startedAt      DateTime            @default(now())
+  completedAt    DateTime?
+  totalRows      Int                 @default(0)
+  insertedRows   Int                 @default(0)
+  updatedRows    Int                 @default(0)
+  skippedRows    Int                 @default(0)
+  warningCount   Int                 @default(0)
+  errorCount     Int                 @default(0)
+  summaryJson    String?
+  dailySales     DailySale[]
+  returns        Return[]
+  monthlyHistory MonthlySkuHistory[]
+  inventory      InventorySnapshot[]
+  issues         ImportIssue[]
+}
+
+model ImportIssue {
+  id            Int         @id @default(autoincrement())
+  importBatchId Int
+  severity      String
+  sheetName     String?
+  rowNumber     Int?
+  fieldName     String?
+  message       String
+  rawValue      String?
+  importBatch   ImportBatch @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+
+  @@index([importBatchId, severity])
+}

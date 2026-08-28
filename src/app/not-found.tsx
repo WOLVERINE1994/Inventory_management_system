@@ -1,0 +1,2 @@
+import Link from "next/link"; import { Button } from "@/components/ui/button"; import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+export default function NotFound(){return <main className="mx-auto max-w-xl px-4 py-16"><Card><CardHeader><CardTitle>Inventory record not found</CardTitle></CardHeader><CardContent className="space-y-4"><p className="text-sm text-muted-foreground">The requested SKU or page does not exist.</p><Button asChild><Link href="/inventory">Return to inventory</Link></Button></CardContent></Card></main>}

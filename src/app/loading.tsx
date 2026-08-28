@@ -1,0 +1,2 @@
+import { Card,CardContent } from "@/components/ui/card";
+export default function Loading(){return <main className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6" aria-busy="true" aria-label="Loading inventory data"><div className="h-8 w-64 animate-pulse rounded-md bg-muted"/><div className="grid gap-4 sm:grid-cols-3">{[1,2,3].map(x=><Card key={x}><CardContent className="space-y-3 pt-6"><div className="h-4 w-28 animate-pulse rounded bg-muted"/><div className="h-8 w-40 animate-pulse rounded bg-muted"/></CardContent></Card>)}</div></main>}

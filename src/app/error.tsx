@@ -1,0 +1,3 @@
+"use client";
+import { AlertTriangle } from "lucide-react"; import { Button } from "@/components/ui/button"; import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+export default function ErrorPage({reset}:{error:Error&{digest?:string};reset:()=>void}){return <main className="mx-auto max-w-xl px-4 py-16"><Card><CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-5 text-destructive"/>Inventory data could not be loaded</CardTitle></CardHeader><CardContent className="space-y-4"><p className="text-sm text-muted-foreground">The request failed safely. No inventory records were changed.</p><Button onClick={reset}>Try again</Button></CardContent></Card></main>}
