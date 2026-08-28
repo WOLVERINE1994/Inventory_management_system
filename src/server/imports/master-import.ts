@@ -212,7 +212,7 @@ export async function importMasterWorkbook(filePath: string, mode: ImportMode = 
 
       await tx.inventoryPolicy.upsert({ where: { name: "Default policy" }, update: {}, create: { name: "Default policy" } });
       return { suppliers: supplierRows.length, products: productRows.length, monthly: monthlyRows.length, inventory: inventoryRows.length };
-    }, { timeout: 120_000 });
+    }, { timeout: 600_000, maxWait: 30_000 });
 
     const totalRows = supplierRows.length + productRows.length + monthlyRows.length + inventoryRows.length;
     await db.importBatch.update({

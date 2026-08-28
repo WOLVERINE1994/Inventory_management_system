@@ -1,10 +1,9 @@
-import { existsSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
 import { DuplicateImportError } from "@/server/imports/errors";
 import { importMasterWorkbook } from "@/server/imports/master-import";
 
-const hasDatabase = existsSync("prisma/dev.db");
+const hasDatabase = Boolean(process.env.DATABASE_URL);
 const masterPath = process.env.MASTER_WORKBOOK_PATH;
 
 describe.skipIf(!hasDatabase)("imported database", () => {

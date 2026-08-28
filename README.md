@@ -6,35 +6,36 @@ Production-oriented inventory intelligence MVP for a hosiery and undergarment bu
 
 - Next.js 16 App Router and TypeScript
 - Tailwind CSS 4 and shadcn/ui
-- Prisma ORM 6 with SQLite for the local MVP
+- Prisma ORM 6 with PostgreSQL (Neon in production)
 - ExcelJS streaming reader for large daily workbooks
 - `read-excel-file` for multi-sheet master workbooks
 - Streaming CSV ingestion for future daily client exports
 - Pino structured logging and Vitest
 
-The Prisma schema avoids SQLite-specific business logic so the datasource can later move to PostgreSQL with a migration and connection change.
+The application uses pooled PostgreSQL connections at runtime and a direct connection for Prisma migrations.
 
 ## Setup
 
 ```bash
 npm install
-copy .env.example .env
-npx prisma migrate dev
+copy .env.example .env.local
+npm run db:deploy
 npm run db:seed
 npm run dev
 ```
 
-Update `.env` with the two source paths:
+Update `.env.local` with the database URLs and two source paths:
 
 ```env
-DATABASE_URL="file:./dev.db"
+DATABASE_URL="postgresql://user:password@pooler-host/database?sslmode=require"
+DATABASE_URL_UNPOOLED="postgresql://user:password@direct-host/database?sslmode=require"
 MASTER_WORKBOOK_PATH="C:/path/to/smart_hosiery_inventory_dummy_data.xlsx"
 DAILY_WORKBOOK_PATH="C:/path/to/hosiery_daily_sales_12_months_500_skus.xlsx"
 IMPORT_MAX_FILE_SIZE_MB="100"
 LOG_LEVEL="info"
 ```
 
-`.env` and local database files are ignored. `.env.example` contains no secrets.
+Environment files are ignored. `.env.example` contains no secrets. Use the pooled URL for application traffic and the unpooled URL for migrations.
 
 ## Importing data
 
@@ -117,9 +118,9 @@ Run the complete local release gate with:
 npm run verify
 ```
 
-The Playwright suite uses the configured real master workbook to verify checksum-based duplicate protection, then covers the dashboard, inventory filtering, SKU forecasts and recommendations, alerts, purchase planning, and Copilot in Chromium. It does not create additional purchase orders.
+The Playwright suite uses the configured synthetic master workbook to verify checksum-based duplicate protection, then covers the dashboard, inventory filtering, SKU forecasts and recommendations, alerts, purchase planning, and Copilot in Chromium.
 
-Unit tests cover header, date, text, and numeric validation. The integration suite reconciles database counts and verifies checksum-based duplicate prevention when the local database and configured source workbook are available.
+Unit tests cover header, date, text, and numeric validation. The integration suite reconciles PostgreSQL counts and verifies checksum-based duplicate prevention when a database and configured source workbook are available.
 
 ## Inventory calculations and recommendations
 
@@ -175,7 +176,7 @@ Phases 1–6 are complete: discovery; import/database foundation; calculations a
 - `src/server/recommendations`: deterministic recommendation rules
 - `src/server/intelligence`: forecast and alert orchestration
 - `src/server/copilot`: provider contract and deterministic implementation
-- `prisma`: normalized schema, migrations, seed policy, and local SQLite database
+- `prisma`: normalized PostgreSQL schema, migrations, and seed policy
 - `tests`: unit/integration tests plus the Playwright acceptance journey
 
 ## Operational sequence
@@ -189,4 +190,8 @@ npm run generate:intelligence
 npm run verify
 ```
 
-The local MVP has no enabled authentication, but mutations are isolated in server actions and route handlers so authentication and authorization checks can be added at those boundaries before multi-user deployment.
+## Production deployment
+
+The Vercel project uses the managed Neon integration. Provision or connect PostgreSQL first, verify that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` exist in Vercel, then deploy the committed migration with `npm run db:deploy`. Import and calculation jobs are intentionally run out of band rather than during a Vercel build.
+
+The public MVP has no enabled authentication. It exposes synthetic inventory data only; do not import confidential or personal data without adding authentication and authorization at the existing server-action and route-handler boundaries.

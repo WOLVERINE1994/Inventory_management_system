@@ -41,6 +41,8 @@ yarn-error.log*
 prisma/*.db
 prisma/*.db-journal
 .codex-runtime/
+.agents/
+skills-lock.json
 
 # vercel
 .vercel
