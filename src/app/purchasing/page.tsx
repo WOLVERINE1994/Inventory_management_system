@@ -58,15 +58,15 @@ export default async function PurchasingPage() {
     groups.set(variant.supplierId, group);
   }
 
-  return <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+  return <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-8">
     <header>
       <p className="text-sm font-medium text-muted-foreground">Human-approved purchasing</p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Purchase planning</h1>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Purchase planning</h1>
       <p className="mt-2 text-sm text-muted-foreground">Recommendations are grouped by supplier. Nothing is transmitted externally.</p>
     </header>
-    <section className="grid gap-3 sm:grid-cols-3">
+    <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {drafts.slice(0, 3).map((draft) => <Card key={draft.id}>
-        <CardHeader><CardTitle className="flex items-center justify-between text-base"><span className="font-mono">{draft.orderNumber}</span><Badge variant="secondary">Draft</Badge></CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base"><span className="break-all font-mono">{draft.orderNumber}</span><Badge variant="secondary">Draft</Badge></CardTitle></CardHeader>
         <CardContent className="text-sm text-muted-foreground">{draft.supplier.name} · {draft.items.length} lines · {draft.createdAt.toLocaleString("en-IN")}</CardContent>
       </Card>)}
     </section>
