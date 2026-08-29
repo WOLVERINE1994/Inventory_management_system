@@ -3,10 +3,12 @@ import { SupplierPlan } from "@/components/purchasing/supplier-plan";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db/client";
+import { getI18n } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function PurchasingPage() {
+  const { t } = await getI18n();
   const latest = await db.reorderRecommendation.aggregate({ _max: { generatedAt: true } });
   const [recommendations, drafts] = await Promise.all([
     db.reorderRecommendation.findMany({
@@ -60,9 +62,9 @@ export default async function PurchasingPage() {
 
   return <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-8">
     <header>
-      <p className="text-sm font-medium text-muted-foreground">Human-approved purchasing</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Purchase planning</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Recommendations are grouped by supplier. Nothing is transmitted externally.</p>
+      <p className="text-sm font-medium text-muted-foreground">{t("purchasing.eyebrow", "Human-approved purchasing")}</p>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{t("purchasing.title", "Purchase planning")}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{t("purchasing.desc", "Recommendations are grouped by supplier. Nothing is transmitted externally.")}</p>
     </header>
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {drafts.slice(0, 3).map((draft) => <Card key={draft.id}>
@@ -70,10 +72,10 @@ export default async function PurchasingPage() {
         <CardContent className="text-sm text-muted-foreground">{draft.supplier.name} · {draft.items.length} lines · {draft.createdAt.toLocaleString("en-IN")}</CardContent>
       </Card>)}
     </section>
-    <div className="flex items-center gap-2 font-medium"><ClipboardList className="size-5" />Open supplier plans</div>
+    <div className="flex items-center gap-2 font-medium"><ClipboardList className="size-5" />{t("purchasing.openPlans", "Open supplier plans")}</div>
     <section className="space-y-5">
       {[...groups.values()].map((group) => <SupplierPlan key={group.supplier} {...group} />)}
-      {!groups.size && <Card><CardContent className="py-16 text-center text-sm text-muted-foreground">No purchase recommendations are awaiting approval.</CardContent></Card>}
+      {!groups.size && <Card><CardContent className="py-16 text-center text-sm text-muted-foreground">{t("purchasing.noPlans", "No purchase recommendations are awaiting approval.")}</CardContent></Card>}
     </section>
   </main>;
 }

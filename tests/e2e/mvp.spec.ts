@@ -22,3 +22,14 @@ test("alerts, purchase planning, and Copilot are operational", async ({ page }) 
   await page.goto("/purchasing"); await expect(page.getByRole("heading",{name:"Purchase planning"})).toBeVisible(); await expect(page.getByRole("button",{name:"Create selected draft PO"}).first()).toBeVisible();
   await page.goto("/copilot"); await page.getByLabel("Inventory question").fill("Which sizes are selling fastest?"); await page.getByRole("button",{name:"Ask"}).click(); await expect(page.getByText("Sizes ranked by trailing net unit sales.")).toBeVisible();
 });
+
+test("language switcher persists Hindi and remains usable on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("hi");
+  await expect(page.getByRole("heading", { name: /कमांड सेंटर/ })).toBeVisible();
+  await page.goto("/inventory");
+  await expect(page.getByRole("heading", { name: /^SKU/ })).toBeVisible();
+  await expect(page.locator("header select")).toHaveValue("hi");
+  await expect(page.locator("body")).toHaveCSS("overflow-x", "hidden");
+});
